@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" class="dark" style="background-color: #0a0a0c !important; color-scheme: dark;">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a0c" />
+    <meta name="description" content="AI-powered AutoSync Video Editor - Synchronize visual scenes to voiceover with word-level speech-to-text" />
+    <title>AutoSync Video Editor - Client-Side 60FPS PWA</title>
+
+    <style>
+      /* Ensure absolute dark surface immediately to prevent white flash during navigation or loading */
+      html, body, #root {
+        background-color: #0a0a0c !important;
+        color-scheme: dark !important;
+        color: #ffffff;
+      }
+    </style>
+
+    <script>
+      // Immunity shield: Neutralize auto-reload on mobile disconnect or tunnel drops
+      (function() {
+        try {
+          const originalFetch = window.fetch;
+          window.fetch = function(...args) {
+            try {
+              const req = args[0];
+              const opts = args[1];
+              let isVitePing = false;
+              if (opts && opts.headers) {
+                const h = opts.headers;
+                if (h['Accept'] === 'text/x-vite-ping' || h.Accept === 'text/x-vite-ping') isVitePing = true;
+              }
+              if (req && req.headers && typeof req.headers.get === 'function') {
+                if (req.headers.get('Accept') === 'text/x-vite-ping') isVitePing = true;
+              }
+              if (isVitePing) {
+                return new Promise(() => {}); // Never resolve ping to prevent auto-reload
+              }
+            } catch (_) {}
+            return originalFetch.apply(this, args);
+          };
+
+          const OriginalWebSocket = window.WebSocket;
+          window.WebSocket = function(url, protocols) {
+            const ws = new OriginalWebSocket(url, protocols);
+            if (protocols === 'vite-hmr' || (typeof url === 'string' && url.includes('token='))) {
+              const origAddEventListener = ws.addEventListener.bind(ws);
+              ws.addEventListener = function(type, listener, options) {
+                if (type === 'close') {
+                  // Suppress close listener so Vite client never detects disconnect or triggers reload
+                  return;
+                }
+                return origAddEventListener(type, listener, options);
+              };
+            }
+            return ws;
+          };
+          window.WebSocket.prototype = OriginalWebSocket.prototype;
+        } catch (e) {
+          console.warn('[Shield] Initialization:', e);
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-DMSrmu_f.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-B3RP4psg.css">
+  </head>
+  <body class="bg-[#0a0a0c] text-white selection:bg-blue-600 selection:text-white antialiased overflow-x-hidden min-h-screen">
+    <div id="root"></div>
+  </body>
+</html>
